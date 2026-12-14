@@ -75,7 +75,7 @@
     "@open-wc/dedupe-mixin": "^1.4.0",
     "@shoelace-style/animations": "^1.1.0",
     "@shoelace-style/localize": "^3.1.2",
-    "chalk": "^5.3.0",
+    "chalk": "^6.0.1",
     "composed-offset-position": "^0.0.4",
     "fflate": "^0.8.2",
     "leaflet": "^1.9.4",
