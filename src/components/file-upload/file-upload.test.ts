@@ -267,6 +267,51 @@ describe('<awc-file-upload>', () => {
       const json = serialize(form);
       expect(json.a).to.deep.equal(file);
     });
+
+    it('should keep the name, type and content of the file in FormData', async () => {
+      const form = await fixture<HTMLFormElement>(html` <form><awc-file-upload name="a"></awc-file-upload></form> `);
+      const el = form.querySelector<AWCFileUpload>('awc-file-upload')!;
+      const dropzone = el.shadowRoot!.querySelector<HTMLElement>('#dropzone')!;
+
+      const file = new File(['lorem ipsum'], 'dummy.txt', { type: 'text/plain' });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      dropzone.dispatchEvent(new DragEvent('drop', { dataTransfer }));
+
+      await el.updateComplete;
+
+      const value = new FormData(form).get('a');
+      expect(value).to.be.instanceOf(File);
+      expect((value as File).name).to.equal('dummy.txt');
+      expect((value as File).type).to.equal('text/plain');
+      expect(await (value as File).text()).to.equal('lorem ipsum');
+    });
+
+    it('should serialize every file with FormData when multiple files are selected', async () => {
+      const form = await fixture<HTMLFormElement>(html`
+        <form><awc-file-upload name="a" multiple></awc-file-upload></form>
+      `);
+      const el = form.querySelector<AWCFileUpload>('awc-file-upload')!;
+      const dropzone = el.shadowRoot!.querySelector<HTMLElement>('#dropzone')!;
+
+      const file = new File(['first'], 'first.txt', { type: 'text/plain' });
+      const file2 = new File(['second'], 'second.txt', { type: 'text/plain' });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      dataTransfer.items.add(file2);
+      dropzone.dispatchEvent(new DragEvent('drop', { dataTransfer }));
+
+      await el.updateComplete;
+
+      const values = new FormData(form).getAll('a') as File[];
+      expect(values.length).to.equal(2);
+      expect(values.every(value => value instanceof File)).to.be.true;
+      expect(values.map(value => value.name)).to.deep.equal(['first.txt', 'second.txt']);
+      expect(await values[1].text()).to.equal('second');
+
+      const json = serialize(form);
+      expect((json.a as File[]).map(value => value.name)).to.deep.equal(['first.txt', 'second.txt']);
+    });
   });
 
   describe('when resetting a form', () => {

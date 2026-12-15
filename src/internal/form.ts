@@ -226,13 +226,22 @@ export class FormControlController implements ReactiveController {
     ) {
       if (Array.isArray(value)) {
         (value as unknown[]).forEach(val => {
-          event.formData.append(name, (val as string | number | boolean).toString());
+          this.appendFormDataValue(event.formData, name, val);
         });
       } else {
-        event.formData.append(name, (value as string | number | boolean).toString());
+        this.appendFormDataValue(event.formData, name, value);
       }
     }
   };
+
+  // Files (and other blobs) must be appended as-is, otherwise they end up in the form data as "[object File]"
+  private appendFormDataValue(formData: FormData, name: string, value: unknown) {
+    if (value instanceof Blob) {
+      formData.append(name, value);
+    } else {
+      formData.append(name, (value as string | number | boolean).toString());
+    }
+  }
 
   private handleFormSubmit = (event: Event) => {
     const disabled = this.options.disabled(this.host);
